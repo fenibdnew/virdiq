@@ -1,4 +1,4 @@
-# Virdiq 2.0 Windows Hardware Diagnostics and QR Passport
+# Virdiq 3.0 Windows Hardware Diagnostics and QR Passport
 
 Virdiq is a free, offline Windows 64-bit hardware diagnostic, benchmark, lifespan estimator, and QR-verified Hardware Passport utility built for PC buyers, sellers, and repair technicians.
 
@@ -10,8 +10,8 @@ Latest Windows Release: https://github.com/fenibdnew/virdiq/releases/latest
 
 | Package | File Name | Best For | Download |
 | --- | --- | --- | --- |
-| Windows Installer | `Virdiq-Setup-2.0.0.exe` | Standard installation with Desktop and Start Menu shortcuts | [Download Latest Release](https://github.com/fenibdnew/virdiq/releases/latest) |
-| Portable Executable | `Virdiq-Portable-2.0.0.exe` | Running directly from a USB flash drive with zero installation | [Download Latest Release](https://github.com/fenibdnew/virdiq/releases/latest) |
+| Windows Installer | `Virdiq-Setup-3.0.0.exe` | Standard installation with Desktop and Start Menu shortcuts | [Download Latest Release](https://github.com/fenibdnew/virdiq/releases/latest) |
+| Portable Executable | `Virdiq-Portable-3.0.0.exe` | Running directly from a USB flash drive with zero installation | [Download Latest Release](https://github.com/fenibdnew/virdiq/releases/latest) |
 
 System Requirements: Windows 10 or Windows 11 (64-bit x64).
 
@@ -37,7 +37,7 @@ System Requirements: Windows 10 or Windows 11 (64-bit x64).
 
 ## Windows SmartScreen First-Run Note
 
-Because Virdiq 2.0 is an independent free utility distributed without a commercial code-signing certificate, Windows Defender SmartScreen may display an unrecognized app warning when opened for the first time.
+Because Virdiq 3.0 is an independent free utility distributed without a commercial code-signing certificate, Windows Defender SmartScreen may display an unrecognized app warning when opened for the first time.
 
 1. Confirm you downloaded the executable from `https://github.com/fenibdnew/virdiq/releases/latest`.
 2. Click **More info** on the SmartScreen window.
