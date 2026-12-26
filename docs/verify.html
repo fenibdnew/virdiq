@@ -1,298 +1,774 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Virdiq Hardware Passport Verification</title>
-  <style>
-    :root {
-      --bg: #0b0d12;
-      --card: #121620;
-      --border: #1e2536;
-      --text: #f3f6fa;
-      --muted: #94a3b8;
-      --blue: #2563eb;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 20px 14px 40px;
-      display: flex;
-      justify-content: center;
-    }
-    .wrap { width: 100%; max-width: 560px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .tamper-banner {
-      background: #9f1239;
-      color: #fff1f2;
-      padding: 14px 18px;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      border-bottom: 1px solid #e11d48;
-      text-align: center;
-    }
-    .header {
-      background: #0f172a;
-      padding: 20px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .brand { font-size: 12px; letter-spacing: 1.2px; color: #93c5fd; font-weight: 700; text-transform: uppercase; }
-    .model { font-size: 20px; font-weight: 700; margin-top: 4px; }
-    .meta { font-size: 12px; color: var(--muted); margin-top: 6px; font-family: ui-monospace, Consolas, monospace; }
-    .score-box {
-      background: #161d2d;
-      border: 1px solid #29354d;
-      border-radius: 10px;
-      padding: 10px 14px;
-      text-align: center;
-      min-width: 92px;
-    }
-    .grade { font-size: 24px; font-weight: 800; line-height: 1.1; }
-    .score { font-size: 12px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; margin-top: 2px; }
-    .body { padding: 18px 20px; }
-    .badges-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .ok { background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
-    .warn { background: rgba(245,158,11,0.14); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
-    .bad { background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
-    .neutral { background: rgba(100,116,139,0.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
-    .grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .row {
-      background: #0d111a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px 13px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .lbl { font-size: 12px; color: var(--muted); }
-    .val { font-size: 13px; font-weight: 600; text-align: right; font-family: ui-monospace, Consolas, monospace; word-break: break-word; }
-    .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 18px 0 10px; font-weight: 700; }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 5px 9px;
-      border-radius: 6px;
-      background: #161c2a;
-      border: 1px solid var(--border);
-    }
-    .p-pass { color: #34d399; border-color: rgba(16,185,129,0.35); }
-    .p-fail { color: #f87171; border-color: rgba(239,68,68,0.35); }
-    .p-pend { color: #94a3b8; }
-    .footer {
-      padding: 14px 20px;
-      border-top: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--muted);
-      text-align: center;
-    }
-    .empty { padding: 36px 22px; text-align: center; }
-    .empty h2 { font-size: 18px; margin-bottom: 10px; }
-    .empty p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 18px; }
-    .btn {
-      display: inline-block;
-      background: var(--blue);
-      color: #fff;
-      text-decoration: none;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div id="app" class="card"></div>
-  </div>
-  <script>
-    const VIRDIQ_PUBLIC_KEY_JWK = {
-      kty: "EC",
-      crv: "P-256",
-      x: "l1tZ2TJrMUhdTK4dlNFXpcMq-oZ4ab1IPAeH-94XVIY",
-      y: "UYcFz2VRwIPBbO6u3Nju6pCj1W8hVNwR7zE5opxn3n4"
-    };
-
-    function fromBase64UrlToBytes(raw) {
-      const b64 = String(raw || "").replace(/-/g, "+").replace(/_/g, "/");
-      const pad = b64.length % 4 ? "=".repeat(4 - (b64.length % 4)) : "";
-      const bin = atob(b64 + pad);
-      return Uint8Array.from(bin, c => c.charCodeAt(0));
-    }
-
-    function esc(str) {
-      return String(str == null ? "Not Available" : str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function parseChecks(chk) {
-      if (!chk || typeof chk !== "string") return [];
-      const names = { D: "Display", K: "Keyboard", M: "Mouse", C: "Camera", Mi: "Mic", S: "Speakers", T: "Thermal" };
-      const states = { P: ["PASS", "p-pass"], F: ["FAIL", "p-fail"], U: ["PENDING", "p-pend"] };
-      return chk.split(",").map(part => {
-        const [k, v] = part.split(":");
-        const st = states[v] || [v || "PENDING", "p-pend"];
-        return `<span class="pill ${st[1]}">${esc(names[k] || k)}: ${esc(st[0])}</span>`;
-      });
-    }
-
-    async function verifyPassportSignature(rawPayloadBytes, sigEncoded) {
-      if (!sigEncoded) return "unsigned";
-      try {
-        if (!window.crypto || !window.crypto.subtle) return "invalid";
-        const sigBytes = fromBase64UrlToBytes(decodeURIComponent(sigEncoded));
-        if (sigBytes.length !== 64) return "invalid";
-        const pubKey = await window.crypto.subtle.importKey(
-          "jwk",
-          VIRDIQ_PUBLIC_KEY_JWK,
-          { name: "ECDSA", namedCurve: "P-256" },
-          false,
-          ["verify"]
-        );
-        const valid = await window.crypto.subtle.verify(
-          { name: "ECDSA", hash: "SHA-256" },
-          pubKey,
-          sigBytes,
-          rawPayloadBytes
-        );
-        return valid ? "valid" : "invalid";
-      } catch (err) {
-        return "invalid";
-      }
-    }
-
-    async function render() {
-      const app = document.getElementById("app");
-      const hash = window.location.hash || "";
-      const vMatch = hash.match(/(?:^|[#&])v=([^&]+)/);
-      const sigMatch = hash.match(/(?:^|[#&])sig=([^&]+)/);
-
-      if (!vMatch) {
-        app.innerHTML = `
-          <div class="empty">
-            <div class="brand" style="margin-bottom:8px;">Virdiq Verification Portal</div>
-            <h2>Scan a Virdiq Hardware Passport QR</h2>
-            <p>Point your smartphone camera at the QR code on any Virdiq PC inspection certificate to verify device specifications, hardware serials, cryptographic authenticity, and component health instantly.</p>
-            <a class="btn" href="https://github.com/fenibdnew/virdiq/releases/latest">Download Virdiq for Windows</a>
-          </div>
-          <div class="footer">Verified by Virdiq | Developed by ARIFUZZAMAN, Bangladesh</div>`;
-        return;
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Virdiq Hardware Passport Verification</title>
+    <style>
+      :root {
+        --bg: #f3f5f9;
+        --card: #ffffff;
+        --subtle: #f8fafc;
+        --border: #e2e8f0;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --cobalt: #1d4ed8;
+        --green-bg: #ecfdf5;
+        --green-bd: #a7f3d0;
+        --green-tx: #047857;
+        --amber-bg: #fffbeb;
+        --amber-bd: #fde68a;
+        --amber-tx: #b45309;
+        --red-bg: #fef2f2;
+        --red-bd: #fecaca;
+        --red-tx: #b91c1c;
+        --blue-bg: #eff6ff;
+        --blue-bd: #bfdbfe;
+        --blue-tx: #1d4ed8;
       }
 
-      try {
-        const rawPayloadBytes = fromBase64UrlToBytes(decodeURIComponent(vMatch[1]));
-        const rawJsonStr = new TextDecoder("utf-8").decode(rawPayloadBytes);
-        const d = JSON.parse(rawJsonStr);
-
-        const sigState = await verifyPassportSignature(
-          rawPayloadBytes,
-          sigMatch ? sigMatch[1] : null
-        );
-
-        const model = d.m || d.mdl || "Windows PC";
-        const serial = d.s || d.sn || "Not Available";
-        const machineId = d.id || "Not Available";
-        const date = d.d || d.dt || "";
-        const score = d.sc ?? d.scr ?? "--";
-        const grade = d.g || d.grd || "--";
-        const cpu = d.c || d.cpu || "Not Reported";
-        const ram = d.r || d.ram || "Not Reported";
-        const gpu = d.gp || d.gpu || "Not Reported";
-        const storage = d.st || d.ssd || "Not Reported";
-        const battery = d.b || d.bat || "Desktop / No Battery";
-        const verdict = d.vd || "Inspection Recorded";
-        const checksHtml = parseChecks(d.p || d.chk).join("");
-
-        const vClass = /fault|risk|fail/i.test(verdict) ? "bad" : (/warn|review|caution/i.test(verdict) ? "warn" : "ok");
-        const gColor = grade.startsWith("A") ? "#34d399" : (grade.startsWith("B") ? "#60a5fa" : (grade.startsWith("C") ? "#fbbf24" : "#f87171"));
-
-        const tamperBannerHtml = sigState === "invalid"
-          ? `<div class="tamper-banner">TAMPERED CERTIFICATE: Data was altered after issue</div>`
-          : "";
-
-        const authBadgeHtml = sigState === "valid"
-          ? `<div class="badge ok">Cryptographically Verified Passport</div>`
-          : sigState === "invalid"
-          ? `<div class="badge bad">Signature Verification Failed</div>`
-          : `<div class="badge neutral">Standard Unverified QR</div>`;
-
-        app.innerHTML = `
-          ${tamperBannerHtml}
-          <div class="header">
-            <div>
-              <div class="brand">Virdiq Hardware Passport</div>
-              <div class="model">${esc(model)}</div>
-              <div class="meta">SN: ${esc(serial)} | ID: ${esc(machineId)}</div>
-              ${date ? `<div class="meta">Issued: ${esc(date)}</div>` : ""}
-            </div>
-            <div class="score-box">
-              <div class="grade" style="color:${gColor}">${esc(grade)}</div>
-              <div class="score">${esc(score)} / 100</div>
-            </div>
-          </div>
-          <div class="body">
-            <div class="badges-row">
-              ${authBadgeHtml}
-              <div class="badge ${vClass}">Verdict: ${esc(verdict)}</div>
-            </div>
-            <div class="grid">
-              <div class="row"><span class="lbl">Processor</span><span class="val">${esc(cpu)}</span></div>
-              <div class="row"><span class="lbl">Memory</span><span class="val">${esc(ram)}</span></div>
-              <div class="row"><span class="lbl">Graphics</span><span class="val">${esc(gpu)}</span></div>
-              <div class="row"><span class="lbl">Storage</span><span class="val">${esc(storage)}</span></div>
-              <div class="row"><span class="lbl">Battery</span><span class="val">${esc(battery)}</span></div>
-            </div>
-            ${checksHtml ? `<div class="section-title">Hardware Lab Checks</div><div class="pills">${checksHtml}</div>` : ""}
-          </div>
-          <div class="footer">Verified by Virdiq | Developed by ARIFUZZAMAN, Bangladesh</div>`;
-      } catch (err) {
-        app.innerHTML = `
-          <div class="empty">
-            <h2>Invalid or Incomplete QR Data</h2>
-            <p>This verification link could not be decoded. Please scan a fresh QR code directly from Virdiq.</p>
-          </div>
-          <div class="footer">Verified by Virdiq | Developed by ARIFUZZAMAN, Bangladesh</div>`;
+      * {
+        box-sizing: border-box;
       }
-    }
 
-    window.addEventListener("hashchange", () => { void render(); });
-    void render();
-  </script>
-</body>
+      body {
+        margin: 0;
+        padding: 20px 14px 36px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        max-width: 540px;
+        margin: 0 auto;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      }
+
+      .tamper-banner {
+        background: #991b1b;
+        color: #ffffff;
+        padding: 12px 18px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-align: center;
+        border-bottom: 2px solid #7f1d1d;
+      }
+
+      .header {
+        background: #0f172a;
+        color: #f8fafc;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 5px;
+      }
+
+      .brand {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #93c5fd;
+      }
+
+      .chassis-chip {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(59, 130, 246, 0.18);
+        border: 1px solid rgba(147, 197, 253, 0.32);
+        color: #dbeafe;
+      }
+
+      .model {
+        font-size: 19px;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 5px;
+        word-break: break-word;
+      }
+
+      .meta-line {
+        font-size: 11.5px;
+        color: #cbd5e1;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .score-box {
+        min-width: 82px;
+        text-align: center;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        flex-shrink: 0;
+      }
+
+      .grade {
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1;
+        color: #ffffff;
+      }
+
+      .score-num {
+        font-size: 11px;
+        color: #94a3b8;
+        margin-top: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .verdict-bar {
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--subtle);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border: 1px solid var(--border);
+      }
+
+      .badge.good {
+        background: var(--green-bg);
+        border-color: var(--green-bd);
+        color: var(--green-tx);
+      }
+
+      .badge.warn {
+        background: var(--amber-bg);
+        border-color: var(--amber-bd);
+        color: var(--amber-tx);
+      }
+
+      .badge.fail {
+        background: var(--red-bg);
+        border-color: var(--red-bd);
+        color: var(--red-tx);
+      }
+
+      .badge.info {
+        background: var(--blue-bg);
+        border-color: var(--blue-bd);
+        color: var(--blue-tx);
+      }
+
+      .badge.neutral {
+        background: #f1f5f9;
+        border-color: #cbd5e1;
+        color: #475569;
+      }
+
+      .section {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section-title {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 10px;
+      }
+
+      .spec-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .spec-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 9px 12px;
+        background: var(--subtle);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        font-size: 12.5px;
+      }
+
+      .spec-label {
+        color: var(--muted);
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+
+      .spec-val {
+        color: var(--ink);
+        font-weight: 600;
+        text-align: right;
+        word-break: break-word;
+      }
+
+      .spec-val.mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      .spec-val.good {
+        color: var(--green-tx);
+      }
+
+      .spec-val.fail {
+        color: var(--red-tx);
+      }
+
+      .drive-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+      }
+
+      .checks-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .check-pill {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--subtle);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .check-status {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+
+      .check-status.P {
+        background: var(--green-bg);
+        color: var(--green-tx);
+      }
+
+      .check-status.F {
+        background: var(--red-bg);
+        color: var(--red-tx);
+      }
+
+      .check-status.U {
+        background: #f1f5f9;
+        color: #64748b;
+      }
+
+      .authority-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (max-width: 480px) {
+        .authority-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .authority-box {
+        padding: 11px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--subtle);
+      }
+
+      .authority-kicker {
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+
+      .authority-name {
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--ink);
+        line-height: 1.3;
+      }
+
+      .authority-role {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--cobalt);
+        margin-top: 2px;
+      }
+
+      .authority-meta {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+        line-height: 1.4;
+        word-break: break-word;
+      }
+
+      .footer {
+        padding: 14px 20px;
+        text-align: center;
+        background: #f8fafc;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      .footer strong {
+        color: var(--ink);
+      }
+
+      .error-box {
+        padding: 28px 22px;
+        text-align: center;
+      }
+
+      .error-box h1 {
+        font-size: 17px;
+        margin: 0 0 8px;
+      }
+
+      .error-box p {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div id="root" class="card"></div>
+    </div>
+
+    <script>
+      (function () {
+        var root = document.getElementById('root');
+
+        // Official Virdiq v2.0 ECDSA P-256 Public Verification Key (matches electron/main.cjs)
+        var VIRDIQ_PUBLIC_KEY_JWK = {
+          kty: 'EC',
+          crv: 'P-256',
+          x: 'l1tZ2TJrMUhdTK4dlNFXpcMq-oZ4ab1IPAeH-94XVIY',
+          y: 'UYcFz2VRwIPBbO6u3Nju6pCj1W8hVNwR7zE5opxn3n4',
+          ext: true,
+        };
+
+        function esc(value) {
+          return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function fromUrlSafeBase64Bytes(encoded) {
+          var base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+          var padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+          var binary = atob(padded);
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return bytes;
+        }
+
+        function decodeBytesToUtf8(bytes) {
+          return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        function extractHashParams() {
+          var hash = window.location.hash || '';
+          var query = window.location.search || '';
+          var rawSource = hash.replace(/^#/, '') || query.replace(/^\?/, '');
+          var vMatch = rawSource.match(/(?:^|&)v=([^&]+)/);
+          var sigMatch = rawSource.match(/(?:^|&)sig=([^&]+)/);
+          return {
+            v: vMatch ? decodeURIComponent(vMatch[1]) : null,
+            sig: sigMatch ? decodeURIComponent(sigMatch[1]) : null,
+          };
+        }
+
+        async function verifyEcdsaSignature(rawPayloadBytes, sigEncoded) {
+          if (!sigEncoded) return 'unsigned';
+          if (typeof crypto === 'undefined' || !crypto.subtle) return 'unsigned';
+          try {
+            var sigBytes = fromUrlSafeBase64Bytes(sigEncoded.trim());
+            if (sigBytes.length !== 64) return 'tampered';
+            var publicKey = await crypto.subtle.importKey(
+              'jwk',
+              VIRDIQ_PUBLIC_KEY_JWK,
+              { name: 'ECDSA', namedCurve: 'P-256' },
+              false,
+              ['verify']
+            );
+            var ok = await crypto.subtle.verify(
+              { name: 'ECDSA', hash: { name: 'SHA-256' } },
+              publicKey,
+              sigBytes,
+              rawPayloadBytes
+            );
+            return ok ? 'verified' : 'tampered';
+          } catch (e) {
+            return 'tampered';
+          }
+        }
+
+        function parseChecks(compact) {
+          var labels = {
+            D: 'Display',
+            K: 'Keyboard',
+            M: 'Mouse',
+            C: 'Camera',
+            Mi: 'Microphone',
+            S: 'Speakers',
+          };
+          var statusText = { P: 'PASS', F: 'FAIL', U: 'PENDING' };
+          var items = [];
+          String(compact || '')
+            .split(',')
+            .forEach(function (entry) {
+              var parts = entry.split(':');
+              if (parts.length !== 2) return;
+              var key = parts[0].trim();
+              var code = parts[1].trim().toUpperCase();
+              if (!labels[key]) return;
+              items.push({
+                label: labels[key],
+                code: code === 'P' || code === 'F' ? code : 'U',
+                text: statusText[code] || 'PENDING',
+              });
+            });
+          return items;
+        }
+
+        function verdictTone(verdict) {
+          var lower = String(verdict || '').toLowerCase();
+          if (lower.indexOf('fault') !== -1 || lower.indexOf('fail') !== -1) return 'fail';
+          if (lower.indexOf('warn') !== -1 || lower.indexOf('review') !== -1) return 'warn';
+          if (lower.indexOf('healthy') !== -1 || lower.indexOf('pass') !== -1) return 'good';
+          return 'info';
+        }
+
+        function renderError(message) {
+          root.innerHTML =
+            '<div class="error-box">' +
+            '<h1>Virdiq Passport Not Found</h1>' +
+            '<p>' +
+            esc(message) +
+            '</p>' +
+            '</div>' +
+            '<div class="footer">Verified by <strong>Virdiq</strong> | Developed by <strong>ARIFUZZAMAN (Kiron)</strong>, Bangladesh</div>';
+        }
+
+        function renderStorageValue(rawStorage) {
+          var text = String(rawStorage || '').trim();
+          if (!text) return 'Standard Storage';
+          var drives = text
+            .split(',')
+            .map(function (s) {
+              return s.trim();
+            })
+            .filter(Boolean);
+          if (drives.length <= 1) {
+            return esc(text);
+          }
+          return (
+            '<div class="drive-stack">' +
+            drives
+              .map(function (d) {
+                return '<span>' + esc(d) + '</span>';
+              })
+              .join('') +
+            '</div>'
+          );
+        }
+
+        function isUuidFormat(str) {
+          return /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/.test(
+            String(str || '').trim()
+          );
+        }
+
+        function renderPassport(data, sigStatus) {
+          var scoreDisplay =
+            typeof data.sc === 'number' ? data.sc + ' / 100' : 'Incomplete';
+          var gradeDisplay = data.g || 'INC';
+          var checks = parseChecks(data.p);
+          var tone = verdictTone(data.vd);
+          var chassisText = data.ch ? String(data.ch).trim() : '';
+          var boardText = data.mb ? String(data.mb).trim() : '';
+          var displayText = data.ds ? String(data.ds).trim() : '';
+          var serialText = data.s ? String(data.s).trim() : '';
+          var serialRowLabel = isUuidFormat(serialText) ? 'Hardware UUID' : 'System Serial';
+          var showSerialRow =
+            serialText &&
+            !/^(not reported|not available|unavailable|oem standard)$/i.test(serialText);
+
+          var hasFaultField = typeof data.f === 'number' && Number.isFinite(data.f);
+          var faultText = hasFaultField
+            ? data.f === 0
+              ? '0 Faults'
+              : data.f + (data.f === 1 ? ' Fault Detected' : ' Faults Detected')
+            : null;
+          var faultClass = hasFaultField ? (data.f === 0 ? 'good' : 'fail') : '';
+
+          var forensicsText = data.fr ? String(data.fr).trim() : '';
+          var forensicsClass =
+            forensicsText.toLowerCase() === 'clean'
+              ? 'good'
+              : forensicsText
+                ? 'fail'
+                : '';
+          var durationText = data.dur ? String(data.dur).trim() : '';
+
+          var inspectorName = data.in ? String(data.in).trim() : '';
+          var inspectorRole = data.ir ? String(data.ir).trim() : '';
+          var shopNameRaw = data.sh ? String(data.sh).trim() : '';
+          var shopAddress = data.sa ? String(data.sa).trim() : '';
+          var shopDisplay =
+            shopNameRaw && shopNameRaw.toLowerCase() !== 'individual'
+              ? shopNameRaw
+              : inspectorName
+                ? 'Individual Verification'
+                : '';
+
+          var tamperBannerHtml =
+            sigStatus === 'tampered'
+              ? '<div class="tamper-banner">TAMPERED CERTIFICATE: Data was altered after issue</div>'
+              : '';
+
+          var cryptoBadgeHtml =
+            sigStatus === 'verified'
+              ? '<span class="badge good">Cryptographically Verified Passport</span>'
+              : sigStatus === 'tampered'
+                ? '<span class="badge fail">Signature Mismatch</span>'
+                : '<span class="badge neutral">Unsigned Preview Passport</span>';
+
+          var checksHtml = checks.length
+            ? checks
+                .map(function (item) {
+                  return (
+                    '<div class="check-pill">' +
+                    '<span>' +
+                    esc(item.label) +
+                    '</span>' +
+                    '<span class="check-status ' +
+                    esc(item.code) +
+                    '">' +
+                    esc(item.text) +
+                    '</span>' +
+                    '</div>'
+                  );
+                })
+                .join('')
+            : '<div class="spec-row"><span class="spec-label">Status</span><span class="spec-val">No lab check flags recorded</span></div>';
+
+          root.innerHTML =
+            tamperBannerHtml +
+            '<div class="header">' +
+            '  <div>' +
+            '    <div class="brand-row">' +
+            '      <div class="brand">Virdiq Hardware Passport</div>' +
+            (chassisText
+              ? '      <span class="chassis-chip">' + esc(chassisText) + '</span>'
+              : '') +
+            '    </div>' +
+            '    <h1 class="model">' +
+            esc(data.m || 'Verified Computer') +
+            '</h1>' +
+            '    <div class="meta-line">ID: ' +
+            esc(data.id || 'OEM Standard') +
+            ' | Date: ' +
+            esc(data.d || '') +
+            '</div>' +
+            '  </div>' +
+            '  <div class="score-box">' +
+            '    <div class="grade">' +
+            esc(gradeDisplay) +
+            '</div>' +
+            '    <div class="score-num">' +
+            esc(scoreDisplay) +
+            '</div>' +
+            '  </div>' +
+            '</div>' +
+            '<div class="verdict-bar">' +
+            '  ' +
+            cryptoBadgeHtml +
+            '  <span class="badge ' +
+            esc(tone) +
+            '">' +
+            esc(data.vd || 'Verified') +
+            '</span>' +
+            '</div>' +
+            '<div class="section">' +
+            '  <div class="section-title">Device Specification Summary</div>' +
+            '  <div class="spec-grid">' +
+            (chassisText
+              ? '    <div class="spec-row"><span class="spec-label">Chassis</span><span class="spec-val">' +
+                esc(chassisText) +
+                '</span></div>'
+              : '') +
+            (boardText
+              ? '    <div class="spec-row"><span class="spec-label">Motherboard</span><span class="spec-val">' +
+                esc(boardText) +
+                '</span></div>'
+              : '') +
+            (showSerialRow
+              ? '    <div class="spec-row"><span class="spec-label">' +
+                esc(serialRowLabel) +
+                '</span><span class="spec-val mono">' +
+                esc(serialText) +
+                '</span></div>'
+              : '') +
+            '    <div class="spec-row"><span class="spec-label">Processor</span><span class="spec-val">' +
+            esc(data.c || 'OEM Standard') +
+            '</span></div>' +
+            '    <div class="spec-row"><span class="spec-label">Memory</span><span class="spec-val">' +
+            esc(data.r || 'OEM Standard') +
+            '</span></div>' +
+            '    <div class="spec-row"><span class="spec-label">Graphics</span><span class="spec-val">' +
+            esc(data.gp || 'Integrated GPU') +
+            '</span></div>' +
+            '    <div class="spec-row"><span class="spec-label">Storage</span><span class="spec-val">' +
+            renderStorageValue(data.st) +
+            '</span></div>' +
+            (displayText
+              ? '    <div class="spec-row"><span class="spec-label">Display</span><span class="spec-val">' +
+                esc(displayText) +
+                '</span></div>'
+              : '') +
+            '    <div class="spec-row"><span class="spec-label">Power / Battery</span><span class="spec-val">' +
+            esc(data.b || 'Desktop AC Powered') +
+            '</span></div>' +
+            (faultText
+              ? '    <div class="spec-row"><span class="spec-label">Device Faults</span><span class="spec-val mono ' +
+                esc(faultClass) +
+                '">' +
+                esc(faultText) +
+                '</span></div>'
+              : '') +
+            (forensicsText
+              ? '    <div class="spec-row"><span class="spec-label">30-Day Forensics</span><span class="spec-val mono ' +
+                esc(forensicsClass) +
+                '">' +
+                esc(forensicsText) +
+                '</span></div>'
+              : '') +
+            (durationText
+              ? '    <div class="spec-row"><span class="spec-label">Audit Duration</span><span class="spec-val mono">' +
+                esc(durationText) +
+                '</span></div>'
+              : '') +
+            '  </div>' +
+            '</div>' +
+            '<div class="section">' +
+            '  <div class="section-title">Hardware Lab Checks</div>' +
+            '  <div class="checks-grid">' +
+            checksHtml +
+            '  </div>' +
+            '</div>' +
+            '<div class="section">' +
+            '  <div class="section-title">Verification Authority</div>' +
+            '  <div class="authority-grid">' +
+            '    <div class="authority-box">' +
+            '      <div class="authority-kicker">Inspected and Issued By</div>' +
+            '      <div class="authority-name">' +
+            esc(inspectorName || 'Not Specified') +
+            '</div>' +
+            (inspectorRole
+              ? '      <div class="authority-role">' + esc(inspectorRole) + '</div>'
+              : '') +
+            (shopDisplay
+              ? '      <div class="authority-meta"><strong>' +
+                esc(shopDisplay) +
+                '</strong>' +
+                (shopAddress ? '<br />' + esc(shopAddress) : '') +
+                '</div>'
+              : '') +
+            '    </div>' +
+            '    <div class="authority-box">' +
+            '      <div class="authority-kicker">Diagnostic Engine Authority</div>' +
+            '      <div class="authority-name">ARIFUZZAMAN (Kiron)</div>' +
+            '      <div class="authority-role">Developer, Virdiq Software (Bangladesh)</div>' +
+            (durationText
+              ? '      <div class="authority-meta">Audit Duration: ' + esc(durationText) + '</div>'
+              : '') +
+            '    </div>' +
+            '  </div>' +
+            '</div>' +
+            '<div class="footer">' +
+            '  Developed by <strong>ARIFUZZAMAN (Kiron)</strong>, Bangladesh' +
+            '</div>';
+        }
+
+        async function init() {
+          var params = extractHashParams();
+          if (!params.v) {
+            renderError(
+              'Scan a Virdiq Hardware Passport QR code to view its verified device specifications.'
+            );
+            return;
+          }
+
+          try {
+            var rawPayloadBytes = fromUrlSafeBase64Bytes(params.v);
+            var json = decodeBytesToUtf8(rawPayloadBytes);
+            var data = JSON.parse(json);
+            if (!data || typeof data !== 'object' || !data.id) {
+              renderError('This verification link is incomplete or corrupted.');
+              return;
+            }
+            var sigStatus = await verifyEcdsaSignature(rawPayloadBytes, params.sig);
+            renderPassport(data, sigStatus);
+          } catch (err) {
+            renderError('Unable to decode Virdiq passport payload from this link.');
+          }
+        }
+
+        init();
+      })();
+    </script>
+  </body>
 </html>
